@@ -55,6 +55,22 @@ statusline.setup { use_icons = vim.g.have_nerd_font }
 ---@diagnostic disable-next-line: duplicate-set-field
 statusline.section_location = function() return '%2l:%-2v' end
 
+-- Automatically change working directory to the parent git repo,
+-- or fall back to the file's parent directory if not in a git repo.
+local misc = require 'mini.misc'
+misc.setup()
+misc.setup_auto_root({ '.git' }, function(path) return vim.fs.dirname(path) end)
+
+-- Ensure cwd is also updated after restoring a session with persistence.nvim
+vim.api.nvim_create_autocmd('User', {
+  group = vim.api.nvim_create_augroup('mini-auto-root-persistence', { clear = true }),
+  pattern = 'PersistenceLoadPost',
+  callback = function()
+    local root = misc.find_root(0, { '.git' }, function(path) return vim.fs.dirname(path) end)
+    if root then vim.fn.chdir(root) end
+  end,
+})
+
 -- ... and there is more!
 --  Check out: https://github.com/nvim-mini/mini.nvim
 
